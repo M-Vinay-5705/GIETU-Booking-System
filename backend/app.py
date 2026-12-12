@@ -23,7 +23,10 @@ load_dotenv()
 
 app = Flask(__name__)
 
-CORS(app, origins=["http://localhost:5173"])
+CORS(app, origins=[
+    "http://localhost:5173",
+    "https://gietu-booking-system.vercel.app"
+])
 
 logging.basicConfig(level=logging.INFO)
 
