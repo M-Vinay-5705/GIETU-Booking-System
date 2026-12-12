@@ -284,11 +284,11 @@ def send_ticket():
     # CHECK EMAIL CONFIGURATION
 
     if not APPS_SCRIPT_URL or not APPS_SCRIPT_SECRET:
-    app.logger.error("Google Apps Script configuration is missing.")
+        app.logger.error("Google Apps Script configuration is missing.")
 
-    return jsonify({
+        return jsonify({
         "error": "Email service is not configured."
-    }), 500
+        }), 500
 
     # GENERATE HTML EMAIL
 
