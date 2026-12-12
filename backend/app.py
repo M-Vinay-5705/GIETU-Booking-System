@@ -1,4 +1,6 @@
-
+import json
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -30,8 +32,8 @@ CORS(app, origins=[
 
 logging.basicConfig(level=logging.INFO)
 
-SENDER_EMAIL = os.getenv("SENDER_EMAIL")
-APP_PASSWORD = os.getenv("APP_PASSWORD")
+APPS_SCRIPT_URL = os.getenv("APPS_SCRIPT_URL")
+APPS_SCRIPT_SECRET = os.getenv("APPS_SCRIPT_SECRET")
 
 
 # --------------------------------------------------
@@ -281,14 +283,12 @@ def send_ticket():
 
     # CHECK EMAIL CONFIGURATION
 
-    if not SENDER_EMAIL or not APP_PASSWORD:
+    if not APPS_SCRIPT_URL or not APPS_SCRIPT_SECRET:
+    app.logger.error("Google Apps Script configuration is missing.")
 
-        app.logger.error("Email configuration is missing.")
-
-        return jsonify({
-            "error": "Email service is not configured."
-        }), 500
-
+    return jsonify({
+        "error": "Email service is not configured."
+    }), 500
 
     # GENERATE HTML EMAIL
 
@@ -331,37 +331,50 @@ def send_ticket():
 
     # SEND EMAIL THROUGH GMAIL SMTP
 
+   
+    # SEND EMAIL THROUGH GOOGLE APPS SCRIPT
+
     try:
+        payload = {
+            "name": name,
+            "email": email,
+            "movie": movie,
+            "date": raw_date,
+            "time": time,
+            "seat": seat,
+            "token": APPS_SCRIPT_SECRET
+        }
 
-        with smtplib.SMTP("smtp.gmail.com", 587) as server:
+        request_data = json.dumps(payload).encode("utf-8")
 
-            server.starttls()
+        req = Request(
+            APPS_SCRIPT_URL,
+            data=request_data,
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
 
-            server.login(
-                SENDER_EMAIL,
-                APP_PASSWORD
+        with urlopen(req, timeout=25) as response:
+            result = json.loads(response.read().decode("utf-8"))
+
+        if not result.get("success"):
+            raise RuntimeError(
+                result.get("message", "Email sending failed")
             )
 
-            server.send_message(message)
-
-
-        app.logger.info(
-            "Confirmation sent to %s",
-            email
-        )
+        app.logger.info("Confirmation sent to %s", email)
 
         return jsonify({
             "message": "Confirmation email sent successfully!"
         }), 200
 
-
     except Exception:
-
-        app.logger.exception("Email delivery failed")
+        app.logger.exception("Google Apps Script email delivery failed")
 
         return jsonify({
             "error": "Email delivery failed. Please try again."
         }), 500
+
 
 
 # --------------------------------------------------
