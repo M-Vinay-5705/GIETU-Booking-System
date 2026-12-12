@@ -41,7 +41,7 @@ function App() {
         try {
 
             const response = await fetch(
-                "http://127.0.0.1:5000/send-ticket",
+                "`${import.meta.env.VITE_API_URL}/send-ticket`",
                 {
                     method: "POST",
 
